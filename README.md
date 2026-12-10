@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Portfolio
 
-## Getting Started
+Next.js 16 (App Router, TypeScript, Tailwind v4) with an `/admin` area.
+Data lives in **Neon Postgres**; pictures live in **Neon Object Storage**.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. In the Neon Console, open your project:
+   - **Connect**: copy the pooled connection string → `DATABASE_URL`
+   - **Object storage** tab → **New bucket**, access level **public_read** → its name goes in `NEON_BUCKET`
+   - Get storage credentials with `neon env pull` (writes the `AWS_*` values), or create them in the console
+2. Copy `.env.example` to `.env` and fill in every value.
+   `SESSION_SECRET`: any random string of 32+ characters.
+3. Create the tables:
+   ```
+   npm run db:setup
+   ```
+4. Start:
+   ```
+   npm run dev
+   ```
+   Site: http://localhost:3000. Admin: http://localhost:3000/admin
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Structure
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+| Path | What |
+| --- | --- |
+| `app/page.tsx` | Public site: boot, landing and the five scenes |
+| `app/admin/` | Login, content editor, media library, Server Actions |
+| `components/scenes/` | Landing, Identity, Gallery, System Core, Archive, Contact, ending |
+| `components/effects/` | Reusable effects: glitch text, RGB split, particles, scanlines, grain, parallax, custom cursor, pixel displacement, screen tear, mode-switch wipe |
+| `lib/effects-config.ts` | One place to tune every effect (burst timing, particles, cursor, tear, wipe, boot speed) |
+| `components/reality/` | Glitch/Clean mode store, `useFx()` (Glitch mode and motion allowed), the switch |
+| `components/portal/` | Scene-to-scene transitions and floating navigation |
+| `components/boot/` | Terminal boot intro |
+| `lib/sections.ts` | Content schema: admin forms and site types come from here |
+| `app/contact-actions.ts` | Contact form → `messages` table |
+| `proxy.ts` | Redirects `/admin/*` to login when not signed in |
+| `app/opengraph-image.tsx`, `app/icon.tsx` | Share-preview image and favicon, generated from your profile |
+| `app/sitemap.ts`, `app/robots.ts`, `lib/site-url.ts` | Search engine files; the site address comes from `NEXT_PUBLIC_SITE_URL` or Vercel |
+| `lib/db.ts` | Neon SQL client |
+| `lib/content.ts` | All content reads and writes (public reads are cached) |
+| `lib/storage.ts` | Neon Object Storage: signed uploads, public URLs, delete |
+| `lib/auth.ts`, `lib/session.ts` | Admin password check and signed session cookie |
+| `scripts/db-setup.mts` | Creates the `content`, `files` and `messages` tables |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tables
 
-## Learn More
+- `content`: one JSON document per section (`profile`, `projects`, …), edited in `/admin`
+- `files`: index of uploaded pictures (key, public URL, type, size). The bytes are in the bucket.
+- `messages`: messages from the contact form, read in `/admin` → Messages
 
-To learn more about Next.js, take a look at the following resources:
+## Certificates
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+In `/admin` → Achievements, each item has a **Certificate** field (PDF or image).
+Uploading a PDF turns its first page into a preview image in your browser (PDF.js, admin only)
+and fills **Preview image**. On the site, the certificate's Archive entry shows the preview; clicking it
+opens a full-screen viewer with *Open PDF* and *Verify* (the verification link).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Effects and accessibility
+
+- **Glitch mode** (default) runs every effect. **Clean mode** turns them off and keeps a calm, readable site.
+- Visitors with *reduce motion* switched on get no motion effects, even in Glitch mode.
+- Weak devices and data-saver connections skip the film grain, particles and screen tear.
+- The custom cursor only appears with a mouse or trackpad. Add `data-cursor="label"` to any element to show a label in it.
+- Add `data-displace` to any element for the pixel shift on fast pointer moves.
+- Keyboard: `Tab` first reaches *Skip to content*; keys `0`–`5` jump between sections.
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push the repository to GitHub, then **Add New → Project** in Vercel and import it.
+2. In **Settings → Environment Variables**, add everything from `.env`:
+   `DATABASE_URL`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+   `NEON_BUCKET`, `ADMIN_PASSWORD`, `SESSION_SECRET`.
+   Optional: `NEXT_PUBLIC_SITE_URL` once you have your own domain (e.g. `https://yourname.dev`).
+3. Deploy. The tables already exist in Neon, so `npm run db:setup` is only needed for a new database.
+4. After a custom domain is added, set `NEXT_PUBLIC_SITE_URL` to it and redeploy, so share previews and the sitemap use it.
+5. Check the share card with LinkedIn's Post Inspector after the first deploy.

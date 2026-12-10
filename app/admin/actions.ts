@@ -1,0 +1,103 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { redirect } from "next/navigation";
+import { updateTag, refresh } from "next/cache";
+import { checkPassword, startSession, endSession, requireAdmin } from "@/lib/auth";
+import { CONTENT_TAG, saveContent, type Json } from "@/lib/content";
+import { isSectionKey } from "@/lib/sections";
+import { sql } from "@/lib/db";
+import { presignUpload, publicUrl, deleteObject } from "@/lib/storage";
+
+export type FormState = { error?: string; ok?: string } | null;
+export type UploadMeta = { name: string; type: string; size: number };
+
+const MAX_UPLOAD = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/svg+xml",
+  "image/avif",
+  "application/pdf",
+];
+
+export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!checkPassword(String(formData.get("password") ?? ""))) {
+    await new Promise((r) => setTimeout(r, 1000)); // slow down password guessing
+    return { error: "Wrong password" };
+  }
+  await startSession();
+  redirect("/admin");
+}
+
+export async function logout(): Promise<void> {
+  await endSession();
+  redirect("/admin/login");
+}
+
+// ---- content -------------------------------------------------------------
+
+export async function saveSectionData(key: string, data: unknown): Promise<FormState> {
+  await requireAdmin();
+  if (!isSectionKey(key)) return { error: "Unknown section" };
+  if (!data || typeof data !== "object" || Array.isArray(data)) return { error: "Invalid data" };
+  if (JSON.stringify(data).length > 500_000) return { error: "Section is too large" };
+  await saveContent(key, data as Json);
+  updateTag(CONTENT_TAG);
+  return { ok: "Saved" };
+}
+
+// ---- media (Neon Object Storage) ----------------------------------------
+
+// Step 1: the browser asks for a signed URL, then PUTs the file to it.
+export async function createUpload(
+  { name, type, size }: UploadMeta,
+): Promise<{ error: string } | { key: string; url: string }> {
+  await requireAdmin();
+  if (!ALLOWED_TYPES.includes(type)) return { error: "Only images and PDFs are allowed" };
+  if (size > MAX_UPLOAD) return { error: "Max size is 10 MB" };
+  const safe = String(name).toLowerCase().replace(/[^a-z0-9.]+/g, "-").slice(-80);
+  const key = `uploads/${randomUUID()}-${safe}`;
+  return { key, url: await presignUpload(key, type) };
+}
+
+// Step 2: after the PUT succeeds, record the file.
+export async function finishUpload(
+  { key, name, type, size }: UploadMeta & { key: string },
+): Promise<{ error: string } | { url: string }> {
+  await requireAdmin();
+  if (!key.startsWith("uploads/")) return { error: "Bad key" };
+  const url = publicUrl(key);
+  await sql`
+    insert into files (key, url, name, mime, size)
+    values (${key}, ${url}, ${name}, ${type}, ${size})
+    on conflict (key) do nothing`;
+  refresh();
+  return { url };
+}
+
+export async function removeFile(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = String(formData.get("id"));
+  const [file] = await sql<{ key: string }>`delete from files where id = ${id} returning key`;
+  if (file) await deleteObject(file.key);
+  refresh();
+}
+
+// ---- messages ------------------------------------------------------------
+
+export async function setMessageRead(formData: FormData): Promise<void> {
+  await requireAdmin();
+  const id = String(formData.get("id"));
+  const read = formData.get("read") === "true";
+  await sql`update messages set read = ${read} where id = ${id}`;
+  refresh();
+}
+
+export async function deleteMessage(formData: FormData): Promise<void> {
+  await requireAdmin();
+  await sql`delete from messages where id = ${String(formData.get("id"))}`;
+  refresh();
+}

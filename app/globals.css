@@ -1,26 +1,173 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Reality Mode: <html data-reality="glitch|clean">, set before paint in app/layout.tsx.
+   Use `glitch:` / `clean:` to style per mode, e.g. `clean:hidden`. */
+@custom-variant glitch (&:where([data-reality="glitch"], [data-reality="glitch"] *));
+@custom-variant clean (&:where([data-reality="clean"], [data-reality="clean"] *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* ---- Design tokens (Glitch Dimension) ---- */
+@theme {
+  --color-void: #050505; /* primary background */
+  --color-abyss: #0b0b10; /* secondary background */
+  --color-surface: #111118;
+  --color-line: #292932; /* borders, dividers */
+  --color-signal: #ff244c; /* electric red */
+  --color-pulse: #00e5ff; /* neon cyan */
+  --color-ink: #f5f5f5; /* primary text */
+  --color-dim: #85858f; /* secondary text */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --animate-blink: blink 0.8s steps(1) infinite;
+  --animate-slice: slice 0.46s steps(6) 1;
+  --animate-float: float 8s ease-in-out infinite;
+  --animate-grain: grain 0.6s steps(4) infinite;
+  --animate-flicker: flicker 3.2s linear infinite;
+  --animate-flash: flash 0.4s ease-out forwards;
+  --animate-failsafe: failsafe 0s 7s forwards;
+  --animate-dash: dash 1.2s linear infinite;
+  --animate-band-in: band-in 0.34s cubic-bezier(0.7, 0, 0.3, 1) both;
+  --animate-band-out: band-out 0.42s cubic-bezier(0.7, 0, 0.3, 1) both;
+  --animate-wipe: wipe 0.62s cubic-bezier(0.7, 0, 0.3, 1) both;
+
+  @keyframes dash {
+    to { stroke-dashoffset: -20; }
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+  /* horizontal slicing used by glitch bursts */
+  @keyframes slice {
+    0% { clip-path: inset(10% 0 70% 0); transform: translateX(-0.08em); }
+    20% { clip-path: inset(60% 0 15% 0); transform: translateX(0.07em); }
+    40% { clip-path: inset(30% 0 45% 0); transform: translateX(-0.05em); }
+    60% { clip-path: inset(80% 0 2% 0); transform: translateX(0.05em); }
+    80% { clip-path: inset(5% 0 85% 0); transform: translateX(-0.03em); }
+    100% { clip-path: inset(0 0 0 0); transform: none; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-14px); }
+  }
+  @keyframes grain {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-3%, 2%); }
+    50% { transform: translate(2%, -3%); }
+    75% { transform: translate(-2%, -1%); }
+    100% { transform: translate(0, 0); }
+  }
+  /* rare, short flicker: mostly steady */
+  @keyframes flicker {
+    0%, 91%, 93%, 96%, 100% { opacity: 1; }
+    92% { opacity: 0.55; }
+    94% { opacity: 0.8; }
+  }
+  @keyframes flash {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+  /* portal bands: --dir is 1 or -1 per band */
+  @keyframes band-in {
+    from { transform: translateX(calc(var(--dir, 1) * 105%)); }
+    to { transform: translateX(0); }
+  }
+  @keyframes band-out {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(var(--dir, 1) * -105%)); }
+  }
+  /* Reality Mode switch: a bar sweeps across the screen */
+  @keyframes wipe {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+  /* no-JS safety: hide overlays that JS would normally remove */
+  @keyframes failsafe {
+    to { opacity: 0; visibility: hidden; pointer-events: none; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    background: var(--color-void);
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-void);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip; /* nothing decorative may cause sideways scroll on phones */
+  }
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-void);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-pulse);
+    outline-offset: 3px;
+  }
+}
+
+/* Boot overlay: skip it before paint when already seen this session or in Clean mode. */
+html[data-boot="seen"] .boot-overlay,
+html[data-reality="clean"] .boot-overlay {
+  display: none;
+}
+
+/* Distortion cursor (components/effects/distortion-cursor.tsx): hide the native
+   cursor, except over text fields and while a modal dialog is open. */
+html.gd-cursor,
+html.gd-cursor * {
+  cursor: none;
+}
+html.gd-cursor :is(input, textarea, select, [contenteditable="true"]) {
+  cursor: auto;
+}
+html.gd-cursor:has(dialog[open]),
+html.gd-cursor:has(dialog[open]) * {
+  cursor: revert;
+}
+html:has(dialog[open]) .gd-cursor-layer {
+  display: none;
+}
+
+/* Weak devices or data-saver (set before paint): drop the heaviest ambience. */
+html[data-lowpower] .gd-noise {
+  display: none;
+}
+
+/* Portal transition states, toggled on scene elements by components/portal/portal.tsx */
+/* the scene being left breaks apart */
+@keyframes fragment {
+  0% { clip-path: inset(0); transform: none; filter: none; opacity: 1; }
+  25% { clip-path: inset(12% 0 55% 0); transform: translateX(-24px); filter: drop-shadow(-6px 0 rgb(255 36 76 / 0.8)) drop-shadow(6px 0 rgb(0 229 255 / 0.8)); }
+  50% { clip-path: inset(48% 0 20% 0); transform: translateX(30px); }
+  75% { clip-path: inset(70% 0 5% 0); transform: translateX(-40px); opacity: 0.6; }
+  100% { clip-path: inset(30% 0 30% 0); transform: translateX(60px); opacity: 0; }
+}
+/* the scene arrived at rebuilds itself */
+@keyframes reconstruct {
+  0% { clip-path: inset(40% 0 40% 0); transform: translateX(-50px); opacity: 0; filter: drop-shadow(-8px 0 rgb(255 36 76 / 0.8)) drop-shadow(8px 0 rgb(0 229 255 / 0.8)); }
+  30% { clip-path: inset(10% 0 60% 0); transform: translateX(26px); opacity: 1; }
+  60% { clip-path: inset(0 0 25% 0); transform: translateX(-10px); filter: drop-shadow(-3px 0 rgb(255 36 76 / 0.6)) drop-shadow(3px 0 rgb(0 229 255 / 0.6)); }
+  100% { clip-path: inset(0); transform: none; filter: none; opacity: 1; }
+}
+[data-fragment] {
+  animation: fragment 0.34s steps(5) forwards;
+}
+[data-reconstruct] {
+  animation: reconstruct 0.6s steps(7) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
