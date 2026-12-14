@@ -20,6 +20,7 @@ export default function Archive({
           <p className="mb-4 font-mono text-xs tracking-[0.12em] text-signal clean:text-dim">{"// DIMENSION 04 — DIGITAL ARCHIVE"}</p>
           <h2
             id="archive-title"
+            data-bug-perch="text"
             data-scene-focus=""
             tabIndex={-1}
             className="font-display text-[clamp(52px,10vw,170px)] font-bold uppercase leading-[0.85] tracking-[-0.045em] outline-none"

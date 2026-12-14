@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Profile, SectionData } from "@/lib/sections";
 import { initialsOf } from "@/lib/initials";
 import GlitchText from "@/components/effects/glitch-text";
@@ -32,6 +33,8 @@ export { initialsOf };
 export default function Landing({ profile, site }: { profile: Profile; site: SectionData["site"] }) {
   const lines = headlineLines(profile.name);
   const longest = Math.max(...lines.map((l) => l.length));
+  // on phones the name wraps one word per line, so size it by the longest word
+  const longestWord = Math.max(...lines.flatMap((l) => l.split(" ").map((w) => w.length)));
   const initials = site.initials || initialsOf(profile.name) || "GD";
   const roleLine = [profile.role, profile.company].filter(Boolean).join(" @ ");
   const meta = [
@@ -54,7 +57,7 @@ export default function Landing({ profile, site }: { profile: Profile; site: Sec
 
       <ScrollFade className="flex min-h-svh flex-col gap-6 px-[4vw] pb-8 pt-6">
         {/* top bar */}
-        <header className="flex flex-wrap items-center justify-between gap-4 font-mono text-xs tracking-[0.08em] text-dim">
+        <header className="flex flex-wrap items-center justify-between gap-4 font-mono text-xs tracking-[0.08em] text-dim rebuild:opacity-0 settle:transition-opacity settle:delay-200 settle:duration-500">
           <div className="flex flex-wrap items-center gap-6">
             <a href="#entry" data-travel="smooth" className="font-display text-base font-bold tracking-tight text-ink" aria-label={`${profile.name || "Home"}, back to top`}>
               {initials}
@@ -75,23 +78,25 @@ export default function Landing({ profile, site }: { profile: Profile; site: Sec
           className="flex flex-1 flex-col justify-center"
           style={{ opacity: "calc(1 - var(--s, 0) * 1.4)", transform: "translateY(calc(var(--s, 0) * -90px))" }}
         >
-          <p className="mb-5 font-mono text-xs tracking-[0.12em] text-signal clean:text-dim">
+          <p className="mb-5 font-mono text-xs tracking-[0.12em] text-signal clean:text-dim rebuild:opacity-0 settle:transition-opacity settle:delay-100 settle:duration-500">
             {"// ENTRY POINT · "}
             {initials}-0001
           </p>
           <GlitchText
             as="h1"
             data-scene-focus=""
+            data-bug-perch="text"
+            data-bug-label="the entry point"
             data-displace=""
             lines={lines}
             burstEvery={FX.glitch.landingBurstEvery}
-            className="font-display font-bold uppercase leading-[0.84] tracking-[-0.045em] text-ink"
+            className="font-display font-bold uppercase leading-[0.84] tracking-[-0.045em] text-ink [font-size:min(13rem,calc(88vw/var(--fit-word)))] sm:[font-size:min(13rem,calc(88vw/var(--fit-line)))] rebuild:opacity-0 settle:transition-opacity settle:duration-[450ms]"
             split={4}
-            // scales so the longest line fills ~88% of the width
-            style={{ fontSize: `min(13rem, calc(88vw / ${(longest * 0.62).toFixed(2)}))` }}
+            // scales so the longest line (phones: longest word) fills ~88% of the width
+            style={{ "--fit-line": (longest * 0.62).toFixed(2), "--fit-word": (longestWord * 0.62).toFixed(2) } as CSSProperties}
           />
 
-          <div className="mt-8 flex flex-wrap items-baseline gap-x-10 gap-y-3">
+          <div className="mt-8 flex flex-wrap items-baseline gap-x-10 gap-y-3 rebuild:opacity-0 settle:transition-opacity settle:delay-150 settle:duration-500">
             {roleLine && <p className="font-mono text-sm text-ink sm:text-base">{roleLine}</p>}
             {profile.headline && <p className="max-w-md text-base leading-relaxed text-dim">{profile.headline}</p>}
             {profile.availability && (
@@ -107,7 +112,7 @@ export default function Landing({ profile, site }: { profile: Profile; site: Sec
         </div>
 
         {/* footer row: metadata + dimension panel */}
-        <div className="flex flex-wrap items-end justify-between gap-8">
+        <div className="flex flex-col gap-8 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between rebuild:opacity-0 settle:transition-opacity settle:delay-200 settle:duration-500">
           <div className="flex flex-col gap-1.5 font-mono text-xs tracking-[0.08em] text-dim">
             {meta.map((m) => (
               <span key={m.k}>
@@ -119,13 +124,13 @@ export default function Landing({ profile, site }: { profile: Profile; site: Sec
             </a>
           </div>
 
-          <nav aria-label="Dimensions" className="flex flex-col items-end border-t border-line pl-6 pt-3">
+          <nav aria-label="Dimensions" className="flex w-full flex-col items-start border-t border-line pt-3 sm:w-auto sm:items-end sm:pl-6">
             <span className="mb-1.5 font-mono text-[11px] tracking-[0.14em] text-dim">SELECT DIMENSION</span>
             {DIMENSIONS.map((d) => (
               <a
                 key={d.id}
                 href={`#${d.id}`}
-                className="group flex min-h-11 items-baseline gap-3.5 text-dim transition-[color,transform] duration-200 hover:-translate-x-2.5 hover:text-ink"
+                className="group flex min-h-11 items-baseline gap-3.5 text-dim transition-[color,transform] duration-200 hover:translate-x-2.5 hover:text-ink sm:hover:-translate-x-2.5"
               >
                 <span className="font-mono text-xs text-pulse">{d.num}</span>
                 <span className="font-display text-xl font-medium uppercase tracking-[0.02em] sm:text-2xl">— {d.label}</span>

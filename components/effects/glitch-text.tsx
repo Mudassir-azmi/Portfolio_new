@@ -30,6 +30,8 @@ type Props = {
   id?: string;
   "data-scene-focus"?: string;
   "data-displace"?: string;
+  "data-bug-perch"?: string;
+  "data-bug-label"?: string;
 };
 
 // Text with red/cyan channel layers that follow the pointer (via --px/--py from

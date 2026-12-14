@@ -130,6 +130,8 @@ function Row({
       <button
         type="button"
         onClick={onToggle}
+        data-bug-perch=""
+        data-bug-label={r.title}
         aria-expanded={open}
         aria-controls={panel}
         className={`group grid w-full grid-cols-1 gap-x-6 gap-y-1 border-b border-line py-5 text-left transition-colors lg:grid-cols-[190px_110px_70px_1fr_auto] lg:items-baseline ${

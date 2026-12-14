@@ -29,6 +29,15 @@ export async function getContent<T = Record<string, Json>>(key: string): Promise
   return rows[0]?.data ?? null;
 }
 
+// When any content last changed (for the sitemap's lastModified).
+export async function getLastUpdated(): Promise<string | undefined> {
+  "use cache";
+  cacheTag(CONTENT_TAG);
+  if (!process.env.DATABASE_URL) return undefined;
+  const rows = await sql<{ updated: string | null }>`select max(updated_at) as updated from content`;
+  return rows[0]?.updated ? new Date(rows[0].updated).toISOString() : undefined;
+}
+
 // Admin-only, uncached.
 export async function listContent(): Promise<ContentRow[]> {
   return sql<ContentRow>`select key, data, updated_at from content order by key`;

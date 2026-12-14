@@ -19,7 +19,7 @@ export default function Identity({ profile, initials }: { profile: Profile; init
     <section id="identity" data-scene="identity" aria-labelledby="identity-title" className="relative border-t border-line bg-abyss px-[4vw] py-28 md:py-40">
       <div className="grid gap-14 md:grid-cols-12 md:gap-10">
         <figure className="group/rgb md:col-span-5">
-          <div className="relative" data-displace="">
+          <div className="relative" data-displace="" data-bug-perch="" data-bug-label="the profile photo">
             {profile.photo ? (
               <RgbSplitImage
                 src={profile.photo}
@@ -47,6 +47,7 @@ export default function Identity({ profile, initials }: { profile: Profile; init
           <p className="mb-6 font-mono text-xs tracking-[0.12em] text-signal clean:text-dim">{"// DIMENSION 01 — IDENTITY"}</p>
           <h2
             id="identity-title"
+            data-bug-perch="text"
             data-scene-focus=""
             tabIndex={-1}
             className="font-display text-[clamp(36px,5.2vw,76px)] font-bold leading-[1.02] tracking-[-0.03em] text-ink outline-none"

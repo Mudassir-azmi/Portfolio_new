@@ -2,7 +2,9 @@ import { getSection } from "@/lib/content";
 import { safeUrl } from "@/lib/safe-url";
 import { siteUrl } from "@/lib/site-url";
 import BootSequence from "@/components/boot/boot-sequence";
+import SwarmRebuild from "@/components/boot/swarm-rebuild";
 import Displacement from "@/components/effects/displacement";
+import GlitchBug from "@/components/effects/glitch-bug";
 import DistortionCursor from "@/components/effects/distortion-cursor";
 import Noise from "@/components/effects/noise";
 import RealityWipe from "@/components/effects/reality-wipe";
@@ -34,11 +36,13 @@ export default async function Home() {
   const initials = site.initials || initialsOf(profile.name) || "GD";
 
   // Structured data so search engines understand who this page is about.
+  const home = siteUrl().href;
+  const personId = `${home}#person`;
   const person = {
-    "@context": "https://schema.org",
     "@type": "Person",
+    "@id": personId,
     name: profile.name || undefined,
-    url: siteUrl().href,
+    url: home,
     jobTitle: profile.role || undefined,
     description: profile.headline || undefined,
     image: safeUrl(profile.photo) || undefined,
@@ -51,6 +55,48 @@ export default async function Home() {
     })),
     knowsAbout: skills.groups.flatMap((g) => g.items).slice(0, 30),
     sameAs: contact.links.map((l) => safeUrl(l.url)).filter(Boolean),
+    hasCredential: achievements.items
+      .filter((a) => a.title)
+      .map((a) => ({
+        "@type": "EducationalOccupationalCredential",
+        name: a.title,
+        recognizedBy: a.issuer ? { "@type": "Organization", name: a.issuer } : undefined,
+        url: safeUrl(a.url) || undefined,
+      })),
+  };
+  const projectWorks = projects.items
+    .filter((p) => p.title)
+    .map((p) => ({
+      "@type": "CreativeWork",
+      name: p.title,
+      description: p.summary || undefined,
+      image: safeUrl(p.cover) || undefined,
+      url: safeUrl(p.live) || safeUrl(p.github) || undefined,
+      keywords: p.tech.length ? p.tech.join(", ") : undefined,
+      creator: { "@id": personId },
+    }));
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${home}#website`,
+        url: home,
+        name: site.title || profile.name || undefined,
+        description: site.description || profile.headline || undefined,
+        inLanguage: "en",
+        publisher: { "@id": personId },
+      },
+      {
+        "@type": "ProfilePage",
+        "@id": `${home}#profile`,
+        url: home,
+        isPartOf: { "@id": `${home}#website` },
+        mainEntity: { "@id": personId },
+        hasPart: projectWorks.length ? projectWorks : undefined,
+      },
+      person,
+    ],
   };
 
   return (
@@ -58,7 +104,7 @@ export default async function Home() {
       <script
         type="application/ld+json"
         // escape "<" so content can never close the script tag
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(person).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
       />
       <a
         href="#main"
@@ -69,12 +115,14 @@ export default async function Home() {
       </a>
       <SmoothScroll />
       <BootSequence />
+      <SwarmRebuild />
       <Noise />
       <Scanlines fixed />
       <Displacement />
       <ScreenTear />
       <RealityWipe />
       <DistortionCursor />
+      <GlitchBug />
       <PortalProvider>
         <DimensionNav />
         <main id="main" tabIndex={-1} className="outline-none">

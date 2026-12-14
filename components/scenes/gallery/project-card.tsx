@@ -38,7 +38,7 @@ export default function ProjectCard({
         {p.featured && <span className="text-signal clean:text-ink">FEATURED</span>}
       </div>
 
-      <div data-cover={p.slug} data-displace="" className={`relative overflow-hidden border border-line ${aspect}`}>
+      <div data-cover={p.slug} data-displace="" data-bug-perch="" data-bug-label={p.title} className={`relative overflow-hidden border border-line ${aspect}`}>
         {p.cover ? (
           <RgbSplitImage src={p.cover} alt="" sizes={sizes} className="absolute inset-0" />
         ) : (

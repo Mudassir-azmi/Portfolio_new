@@ -14,6 +14,7 @@ export default function Gallery({ items }: { items: ProjectItem[] }) {
           <p className="mb-4 font-mono text-xs tracking-[0.12em] text-signal clean:text-dim">{"// DIMENSION 02 — THE GLITCH GALLERY"}</p>
           <h2
             id="projects-title"
+            data-bug-perch="text"
             data-scene-focus=""
             tabIndex={-1}
             className="font-display text-[clamp(56px,11vw,180px)] font-bold uppercase leading-[0.85] tracking-[-0.045em] outline-none"

@@ -26,6 +26,8 @@ export default function Contact({ contact, location }: { contact: SectionData["c
             as="h2"
             id="contact-title"
             data-scene-focus=""
+            data-bug-perch="text"
+            data-bug-label="the comms terminal"
             lines={["Open a", "channel"]}
             burstEvery={FX.glitch.contactBurstEvery}
             className="font-display text-[clamp(56px,11vw,180px)] font-bold uppercase leading-[0.84] tracking-[-0.045em] text-ink outline-none"
@@ -34,7 +36,7 @@ export default function Contact({ contact, location }: { contact: SectionData["c
 
           <div className="mt-12 flex flex-col">
             {email && (
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line py-5">
+              <div data-bug-perch="" data-bug-label="your inbox" className="flex flex-wrap items-center justify-between gap-4 border-t border-line py-5">
                 <a href={`mailto:${email}`} data-cursor="write" data-displace="" className="group min-w-0">
                   <span className="block font-mono text-[11px] tracking-[0.14em] text-dim">EMAIL</span>
                   <span className="block break-all font-display text-2xl font-bold text-ink transition-[color,text-shadow] group-hover:text-ink sm:text-4xl glitch:group-hover:[text-shadow:-3px_0_#ff244c,3px_0_#00e5ff]">

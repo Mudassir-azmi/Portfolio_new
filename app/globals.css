@@ -5,6 +5,10 @@
    Use `glitch:` / `clean:` to style per mode, e.g. `clean:hidden`. */
 @custom-variant glitch (&:where([data-reality="glitch"], [data-reality="glitch"] *));
 @custom-variant clean (&:where([data-reality="clean"], [data-reality="clean"] *));
+/* Swarm rebuild after the intro (components/boot/swarm-rebuild.tsx):
+   `rebuild:` while particles assemble the name, `settle:` while content fades back in. */
+@custom-variant rebuild (&:where([data-rebuild="swarm"] *));
+@custom-variant settle (&:where([data-rebuild="settle"] *));
 
 /* ---- Design tokens (Glitch Dimension) ---- */
 @theme {

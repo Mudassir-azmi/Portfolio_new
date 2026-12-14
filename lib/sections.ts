@@ -107,7 +107,15 @@ export type SectionData = {
   skills: { groups: SkillGroup[] };
   achievements: { items: AchievementItem[] };
   contact: { email: string; phone: string; message: string; links: ContactLink[] };
-  site: { title: string; initials: string; description: string };
+  site: {
+    title: string;
+    initials: string;
+    description: string;
+    keywords: string[];
+    twitter: string;
+    googleVerification: string;
+    bingVerification: string;
+  };
 };
 
 export type SectionKey = keyof SectionData;
@@ -131,7 +139,7 @@ export const DEFAULTS: SectionData = {
   skills: { groups: [] },
   achievements: { items: [] },
   contact: { email: "", phone: "", message: "", links: [] },
-  site: { title: "", initials: "", description: "" },
+  site: { title: "", initials: "", description: "", keywords: [], twitter: "", googleVerification: "", bingVerification: "" },
 };
 
 // ---- form definitions -----------------------------------------------------
@@ -320,11 +328,15 @@ export const SECTIONS: SectionDef[] = [
   {
     key: "site",
     label: "Site",
-    description: "Browser title, logo initials and search description.",
+    description: "Browser title, logo initials and search engine settings.",
     fields: [
       { name: "title", label: "Site title", type: "text" },
       { name: "initials", label: "Logo initials", type: "text", placeholder: "e.g. MMA" },
       { name: "description", label: "Search description", type: "textarea", help: "About 150 characters." },
+      { name: "keywords", label: "Search keywords", type: "tags", placeholder: "e.g. software engineer, full stack, healthcare", help: "Extra search terms. Your name, role and top skills are added automatically." },
+      { name: "twitter", label: "X / Twitter handle", type: "text", placeholder: "@handle", help: "Optional. Credits you on shared link cards." },
+      { name: "googleVerification", label: "Google Search Console code", type: "text", help: "Optional. The content value of Google's HTML-tag verification." },
+      { name: "bingVerification", label: "Bing Webmaster code", type: "text", help: "Optional. The content value of Bing's msvalidate.01 tag." },
     ],
   },
 ];

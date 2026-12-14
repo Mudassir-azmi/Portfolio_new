@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk, Space_Mono } from "next/font/google";
-import { getSection } from "@/lib/content";
+import { getSeo } from "@/lib/seo";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -19,20 +19,46 @@ const sans = Inter({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#050505",
+  colorScheme: "dark",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
-  const [site, profile] = await Promise.all([getSection("site"), getSection("profile")]);
-  const title = site.title || [profile.name, profile.role].filter(Boolean).join(" · ") || "Portfolio";
-  const description =
-    site.description ||
-    profile.headline ||
-    ([profile.role, profile.company && `at ${profile.company}`].filter(Boolean).join(" ") || undefined);
+  const { site, profile, name, title, description, keywords, twitter } = await getSeo();
+  const [firstName, ...rest] = (profile.name || "").trim().split(/\s+/);
   return {
     metadataBase: siteUrl(),
-    title: { default: title, template: `%s · ${profile.name || title}` },
+    title: { default: title, template: `%s · ${name}` },
     description,
+    applicationName: name,
+    keywords,
+    authors: [{ name, url: siteUrl().href }],
+    creator: name,
+    publisher: name,
+    category: "portfolio",
     alternates: { canonical: "/" },
-    openGraph: { type: "profile", url: "/", siteName: profile.name || title, title, description },
-    twitter: { card: "summary_large_image", title, description },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+    },
+    openGraph: {
+      type: "profile",
+      url: "/",
+      siteName: name,
+      title,
+      description,
+      locale: "en_US",
+      firstName: firstName || undefined,
+      lastName: rest.join(" ") || undefined,
+    },
+    twitter: { card: "summary_large_image", title, description, creator: twitter, site: twitter },
+    verification: {
+      google: site.googleVerification || undefined,
+      other: site.bingVerification ? { "msvalidate.01": site.bingVerification } : undefined,
+    },
+    formatDetection: { telephone: false, email: false, address: false },
   };
 }
 

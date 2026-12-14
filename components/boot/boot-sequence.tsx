@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FX } from "@/lib/effects-config";
+import { REBUILD_EVENT } from "./swarm-rebuild";
 
 // Terminal-style intro, about 2–3 s. Plays once per browser session, never in
 // Clean mode, can be skipped (button or Esc), and also waits for the page to load.
 // The server renders it so it covers the page before hydration; a script in
-// app/layout.tsx hides it before paint when it shouldn't play.
+// app/layout.tsx hides it before paint when it shouldn't play. When it plays to
+// the end (not skipped), it hands over to the swarm that rebuilds the name.
+const REBUILD_FAILSAFE_MS = 4000;
 
 const LINES = [
   { text: "INITIALIZING DIGITAL ENVIRONMENT...", tone: "head" },
@@ -22,7 +25,7 @@ const CHARS_PER_TICK = FX.boot.charsPerTick;
 const TICK_MS = FX.boot.tick;
 const MAX_WAIT_MS = 6000; // stop waiting for slow assets after this
 
-type Phase = "typing" | "granted" | "done";
+type Phase = "typing" | "done";
 
 // How many characters of each line are typed, and which line has the cursor.
 function layoutLines(chars: number) {
@@ -47,18 +50,32 @@ export default function BootSequence() {
   const [chars, setChars] = useState(0);
   const skipRef = useRef<() => void>(() => {});
 
-  const finish = useCallback(() => {
+  const finish = useCallback((swarm = false) => {
+    const d = document.documentElement;
     try {
       sessionStorage.setItem("gd-boot", "1");
     } catch {}
-    document.documentElement.setAttribute("data-boot", "seen");
-    document.documentElement.style.overflow = "";
+    d.setAttribute("data-boot", "seen");
+    if (swarm) {
+      // hide the landing content before the overlay goes; scroll stays locked
+      // until the swarm clears data-rebuild
+      d.setAttribute("data-rebuild", "swarm");
+      window.dispatchEvent(new Event(REBUILD_EVENT));
+      window.setTimeout(() => {
+        if (d.hasAttribute("data-rebuild")) {
+          d.removeAttribute("data-rebuild");
+          d.style.overflow = "";
+        }
+      }, REBUILD_FAILSAFE_MS);
+    } else {
+      d.style.overflow = "";
+    }
     setPhase("done");
   }, []);
 
   useEffect(() => {
     if (shouldSkip()) {
-      queueMicrotask(finish);
+      queueMicrotask(() => finish());
       return;
     }
     let alive = true;
@@ -73,26 +90,25 @@ export default function BootSequence() {
 
     let typed = 0;
     let granted = false;
-    const grant = () => {
+    // skipped = Skip button or Esc: go straight to the page, no swarm
+    const grant = (skipped = false) => {
       if (!alive || granted) return;
       granted = true;
       window.clearInterval(typer);
-      setChars(TOTAL);
-      setPhase("granted");
-      timers.push(window.setTimeout(() => alive && finish(), 480));
+      finish(!skipped);
     };
     const typer = window.setInterval(() => {
       typed = Math.min(TOTAL, typed + CHARS_PER_TICK);
       setChars(typed);
       if (typed >= TOTAL) {
         window.clearInterval(typer);
-        loaded.then(() => timers.push(window.setTimeout(grant, 260)));
+        loaded.then(() => timers.push(window.setTimeout(() => grant(), 260)));
       }
     }, TICK_MS);
-    skipRef.current = grant;
+    skipRef.current = () => grant(true);
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") grant();
+      if (e.key === "Escape") grant(true);
     };
     window.addEventListener("keydown", onKey);
 
@@ -159,16 +175,6 @@ export default function BootSequence() {
         className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.04)_0_1px,transparent_1px_3px)]"
       />
 
-      {phase === "granted" && (
-        <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-void">
-          <div className="relative font-display text-[clamp(40px,7vw,110px)] font-bold tracking-[-0.03em]">
-            <span className="absolute inset-0 -translate-x-2 animate-slice text-signal mix-blend-screen">ACCESS GRANTED</span>
-            <span className="absolute inset-0 translate-x-2 animate-slice text-pulse mix-blend-screen [animation-delay:60ms]">ACCESS GRANTED</span>
-            <span className="relative text-ink">ACCESS GRANTED</span>
-          </div>
-          <div className="absolute inset-0 animate-flash bg-ink" />
-        </div>
-      )}
     </div>
   );
 }
