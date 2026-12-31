@@ -40,7 +40,10 @@ export default function ProjectCard({
 
       <div data-cover={p.slug} data-displace="" data-bug-perch="" data-bug-label={p.title} className={`relative overflow-hidden border border-line ${aspect}`}>
         {p.cover ? (
-          <RgbSplitImage src={p.cover} alt="" sizes={sizes} className="absolute inset-0" />
+          // RgbSplitImage is position: relative, so the wrapper does the filling.
+          <div className="absolute inset-0">
+            <RgbSplitImage src={p.cover} alt="" sizes={sizes} className="size-full" />
+          </div>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-abyss bg-[repeating-linear-gradient(0deg,rgba(255,255,255,0.03)_0_1px,transparent_1px_4px)]">
             <span className="font-display text-[clamp(48px,8vw,120px)] font-bold tracking-[-0.04em] text-line transition-colors duration-500 group-hover/rgb:text-dim">

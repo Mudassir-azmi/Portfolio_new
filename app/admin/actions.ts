@@ -3,7 +3,9 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { updateTag, refresh } from "next/cache";
-import { checkPassword, startSession, endSession, requireAdmin } from "@/lib/auth";
+import { checkPassword, clientIp, startSession, endSession, requireAdmin } from "@/lib/auth";
+import { beginAttempt, clearAttempts, pruneAttempts } from "@/lib/admin-state";
+import { adminHref } from "@/lib/admin-path";
 import { CONTENT_TAG, saveContent, type Json } from "@/lib/content";
 import { isSectionKey } from "@/lib/sections";
 import { sql } from "@/lib/db";
@@ -23,18 +25,38 @@ const ALLOWED_TYPES = [
   "application/pdf",
 ];
 
+// Failed sign-ins are limited per IP and in total (see lib/admin-state.ts).
+// If the database can't be reached, sign-in is refused (fails closed).
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
+  const unavailable = { error: "Sign-in is unavailable right now. Try again later." };
+  const ip = await clientIp();
+  let attempt;
+  try {
+    attempt = await beginAttempt(ip);
+  } catch {
+    return unavailable;
+  }
+  if ("lockedMinutes" in attempt) {
+    const m = attempt.lockedMinutes;
+    return { error: `Too many attempts. Try again in ${m} min.` };
+  }
   if (!checkPassword(String(formData.get("password") ?? ""))) {
     await new Promise((r) => setTimeout(r, 1000)); // slow down password guessing
+    await pruneAttempts().catch(() => {});
     return { error: "Wrong password" };
   }
-  await startSession();
-  redirect("/admin");
+  try {
+    await clearAttempts(ip);
+    await startSession();
+  } catch {
+    return unavailable;
+  }
+  redirect(adminHref());
 }
 
 export async function logout(): Promise<void> {
   await endSession();
-  redirect("/admin/login");
+  redirect(adminHref("/login"));
 }
 
 // ---- content -------------------------------------------------------------

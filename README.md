@@ -19,7 +19,7 @@ Data lives in **Neon Postgres**; pictures live in **Neon Object Storage**.
    ```
    npm run dev
    ```
-   Site: http://localhost:3000. Admin: http://localhost:3000/admin
+   Site: http://localhost:3000. Admin: http://localhost:3000/admin (or your `ADMIN_PATH`, which hides `/admin`)
 
 ## Structure
 
@@ -35,20 +35,31 @@ Data lives in **Neon Postgres**; pictures live in **Neon Object Storage**.
 | `components/boot/` | Terminal boot intro |
 | `lib/sections.ts` | Content schema: admin forms and site types come from here |
 | `app/contact-actions.ts` | Contact form → `messages` table |
-| `proxy.ts` | Redirects `/admin/*` to login when not signed in |
+| `proxy.ts` | Serves admin at `ADMIN_PATH` (404 on `/admin`), redirects to login when not signed in |
 | `app/opengraph-image.tsx`, `app/icon.tsx` | Share-preview image and favicon, generated from your profile |
 | `app/sitemap.ts`, `app/robots.ts`, `lib/site-url.ts` | Search engine files; the site address comes from `NEXT_PUBLIC_SITE_URL` or Vercel |
 | `lib/db.ts` | Neon SQL client |
 | `lib/content.ts` | All content reads and writes (public reads are cached) |
 | `lib/storage.ts` | Neon Object Storage: signed uploads, public URLs, delete |
-| `lib/auth.ts`, `lib/session.ts` | Admin password check and signed session cookie |
-| `scripts/db-setup.mts` | Creates the `content`, `files` and `messages` tables |
+| `lib/auth.ts`, `lib/session.ts`, `lib/admin-state.ts` | Admin password check, signed 1-day session cookie, login limit, session revocation |
+| `scripts/db-setup.mts` | Creates the `content`, `files`, `messages`, `admin_state` and `login_attempts` tables |
 
 ## Tables
 
 - `content`: one JSON document per section (`profile`, `projects`, …), edited in `/admin`
 - `files`: index of uploaded pictures (key, public URL, type, size). The bytes are in the bucket.
 - `messages`: messages from the contact form, read in `/admin` → Messages
+- `admin_state`: the session epoch; logging out bumps it, which ends every admin session
+- `login_attempts`: failed admin sign-ins (pruned after a day)
+
+## Admin security
+
+- Sessions last 1 day. Logging out ends the session on every device, not just in this browser.
+- Changing `ADMIN_PASSWORD`, or bumping `SESSION_VERSION`, logs out every session after a redeploy.
+- Sign-in locks for 15 minutes after 5 wrong passwords from one IP, or 50 in total. If the database
+  is unreachable, sign-in is refused.
+- The admin area needs the `admin_state` and `login_attempts` tables: run `npm run db:setup` once
+  (safe to rerun; it only adds what is missing).
 
 ## Certificates
 
@@ -72,7 +83,8 @@ opens a full-screen viewer with *Open PDF* and *Verify* (the verification link).
 2. In **Settings → Environment Variables**, add everything from `.env`:
    `DATABASE_URL`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
    `NEON_BUCKET`, `ADMIN_PASSWORD`, `SESSION_SECRET`.
+   Optional: `ADMIN_PATH`, `SESSION_VERSION`.
    Optional: `NEXT_PUBLIC_SITE_URL` once you have your own domain (e.g. `https://yourname.dev`).
-3. Deploy. The tables already exist in Neon, so `npm run db:setup` is only needed for a new database.
+3. Deploy. Run `npm run db:setup` whenever new tables are added (it only creates what is missing).
 4. After a custom domain is added, set `NEXT_PUBLIC_SITE_URL` to it and redeploy, so share previews and the sitemap use it.
 5. Check the share card with LinkedIn's Post Inspector after the first deploy.

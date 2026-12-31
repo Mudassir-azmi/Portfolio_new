@@ -40,4 +40,22 @@ await sql`
   )`;
 await sql`create index if not exists messages_created_at on messages (created_at desc)`;
 
-console.log("Tables ready: content, files, messages");
+// Admin security: the session epoch (bumped on logout to end every session).
+await sql`
+  create table if not exists admin_state (
+    id            integer primary key check (id = 1),
+    session_epoch integer not null default 0
+  )`;
+await sql`insert into admin_state (id) values (1) on conflict (id) do nothing`;
+
+// Failed admin sign-ins, for the login limit. Rows older than a day are pruned.
+await sql`
+  create table if not exists login_attempts (
+    id uuid primary key default gen_random_uuid(),
+    ip text not null,
+    at timestamptz not null default now()
+  )`;
+await sql`create index if not exists login_attempts_at on login_attempts (at)`;
+await sql`create index if not exists login_attempts_ip_at on login_attempts (ip, at)`;
+
+console.log("Tables ready: content, files, messages, admin_state, login_attempts");

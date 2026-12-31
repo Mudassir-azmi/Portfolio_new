@@ -115,7 +115,8 @@ export default function AdminTabs({
         </div>
       </aside>
 
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+      {/* relative: keeps the hidden (absolute) file inputs inside, so they never stretch the page */}
+      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
         <div className="mx-auto w-full max-w-4xl px-4 py-6 md:px-10 md:py-10">
           {tabs.map((t) => (
             // Keep every editor mounted so unsaved edits survive switching tabs.
