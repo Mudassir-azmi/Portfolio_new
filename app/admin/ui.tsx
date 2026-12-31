@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 const base =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors sm:min-h-9 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 disabled:pointer-events-none disabled:opacity-40";
 
+// Image types the server accepts for upload (no SVG: it can carry scripts).
+export const IMAGE_TYPES = "image/jpeg,image/png,image/webp,image/gif,image/avif";
+
 export const btn = {
   primary: `${base} bg-neutral-900 text-white hover:bg-neutral-700`,
   secondary: `${base} border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100`,

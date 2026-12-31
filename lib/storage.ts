@@ -38,15 +38,21 @@ export function publicUrl(key: string): string {
   return `${endpoint()}/${bucket()}/${key.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-// Short-lived URL the browser can PUT the file to directly.
-export async function presignUpload(key: string, contentType: string): Promise<string> {
+// Short-lived URL the browser can PUT the file to directly. Content-Type and
+// Content-Length are part of the signature, so the upload must be exactly the
+// type and size that were approved (a bigger file is rejected by storage).
+export async function presignUpload(key: string, contentType: string, size: number): Promise<string> {
   const command = new PutObjectCommand({
     Bucket: bucket(),
     Key: key,
     ContentType: contentType,
+    ContentLength: size,
     CacheControl: "public, max-age=31536000, immutable",
   });
-  return getSignedUrl(s3(), command, { expiresIn: 300 });
+  return getSignedUrl(s3(), command, {
+    expiresIn: 300,
+    signableHeaders: new Set(["content-type", "content-length"]),
+  });
 }
 
 export async function deleteObject(key: string): Promise<void> {

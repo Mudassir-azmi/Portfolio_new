@@ -15,12 +15,12 @@ export type FormState = { error?: string; ok?: string } | null;
 export type UploadMeta = { name: string; type: string; size: number };
 
 const MAX_UPLOAD = 10 * 1024 * 1024; // 10 MB
+// No SVG: an SVG file can carry scripts.
 const ALLOWED_TYPES = [
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/gif",
-  "image/svg+xml",
   "image/avif",
   "application/pdf",
 ];
@@ -79,10 +79,11 @@ export async function createUpload(
 ): Promise<{ error: string } | { key: string; url: string }> {
   await requireAdmin();
   if (!ALLOWED_TYPES.includes(type)) return { error: "Only images and PDFs are allowed" };
+  if (!Number.isSafeInteger(size) || size <= 0) return { error: "Empty or invalid file" };
   if (size > MAX_UPLOAD) return { error: "Max size is 10 MB" };
   const safe = String(name).toLowerCase().replace(/[^a-z0-9.]+/g, "-").slice(-80);
   const key = `uploads/${randomUUID()}-${safe}`;
-  return { key, url: await presignUpload(key, type) };
+  return { key, url: await presignUpload(key, type, size) };
 }
 
 // Step 2: after the PUT succeeds, record the file.

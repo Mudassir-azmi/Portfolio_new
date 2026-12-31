@@ -2,7 +2,7 @@
 
 import { useState, type ChangeEvent } from "react";
 import { uploadFile } from "./upload";
-import { btn } from "./ui";
+import { btn, IMAGE_TYPES } from "./ui";
 
 // Uploads go straight from the browser to Neon Object Storage via a signed URL.
 export default function MediaUploader() {
@@ -23,7 +23,7 @@ export default function MediaUploader() {
     <div className="flex items-center gap-3">
       <label className={`${btn.primary} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neutral-900`}>
         Upload files
-        <input type="file" accept="image/*,application/pdf" multiple onChange={onChange} className="sr-only" />
+        <input type="file" accept={`${IMAGE_TYPES},application/pdf`} multiple onChange={onChange} className="sr-only" />
       </label>
       {status && <span className="text-sm text-neutral-600">{status}</span>}
     </div>

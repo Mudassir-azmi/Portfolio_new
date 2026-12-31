@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE, SESSION_DAYS, signSession, verifySession } from "./session";
 import { adminHref } from "./admin-path";
@@ -14,11 +14,7 @@ export function checkPassword(input: string): boolean {
   return timingSafeEqual(hash(input), hash(expected));
 }
 
-// The visitor's IP as Vercel (or another proxy in front) reports it.
-export async function clientIp(): Promise<string> {
-  const h = await headers();
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim() || "unknown";
-}
+export { clientIp } from "./client-ip";
 
 export async function startSession(): Promise<void> {
   (await cookies()).set(SESSION_COOKIE, await signSession(await sessionEpoch()), {

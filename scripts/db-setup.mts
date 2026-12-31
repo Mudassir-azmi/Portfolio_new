@@ -39,6 +39,9 @@ await sql`
     created_at timestamptz not null default now()
   )`;
 await sql`create index if not exists messages_created_at on messages (created_at desc)`;
+// Sender IP, only for the contact form's per-IP limit (never shown on the site).
+await sql`alter table messages add column if not exists ip text`;
+await sql`create index if not exists messages_ip_created_at on messages (ip, created_at)`;
 
 // Admin security: the session epoch (bumped on logout to end every session).
 await sql`

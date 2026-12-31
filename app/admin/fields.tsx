@@ -5,7 +5,8 @@ import type { FileRow } from "@/lib/content";
 import { emptyItem, type Field } from "@/lib/sections";
 import { pdfFirstPage } from "./pdf-preview";
 import { uploadFile } from "./upload";
-import { btn, input } from "./ui";
+import { safeUrl } from "@/lib/safe-url";
+import { btn, input, IMAGE_TYPES } from "./ui";
 
 type Value = Record<string, unknown>;
 
@@ -262,11 +263,12 @@ function MediaField({
   const [status, setStatus] = useState("");
   const isImage = field.type === "image";
   const isDoc = field.type === "document";
-  const accept = isImage ? "image/*" : isDoc ? "image/*,application/pdf" : "application/pdf";
+  const accept = isImage ? IMAGE_TYPES : isDoc ? `${IMAGE_TYPES},application/pdf` : "application/pdf";
   const choices = files.filter((f) =>
     isImage ? f.mime.startsWith("image/") : isDoc ? f.mime.startsWith("image/") || f.mime === "application/pdf" : f.mime === "application/pdf",
   );
-  const valueIsImage = /\.(png|jpe?g|webp|gif|avif|svg)(\?|$)/i.test(value);
+  const safeValue = value ? safeUrl(value) : null; // never render javascript: or other odd links
+  const valueIsImage = /\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(value);
 
   // For documents: an image is its own preview; a PDF's first page is rendered and uploaded.
   async function withPreview(url: string, isPdf: boolean, source: Blob | string) {
@@ -300,12 +302,12 @@ function MediaField({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
-        {value && (isImage || (isDoc && valueIsImage)) && (
+        {safeValue && (isImage || (isDoc && valueIsImage)) && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={value} alt="" className="size-16 rounded-md border border-neutral-200 object-cover" />
+          <img src={safeValue} alt="" className="size-16 rounded-md border border-neutral-200 object-cover" />
         )}
-        {value && !isImage && !(isDoc && valueIsImage) && (
-          <a href={value} target="_blank" rel="noreferrer" className="text-sm text-blue-700 underline">
+        {safeValue && !isImage && !(isDoc && valueIsImage) && (
+          <a href={safeValue} target="_blank" rel="noreferrer" className="text-sm text-blue-700 underline">
             Open current file
           </a>
         )}
